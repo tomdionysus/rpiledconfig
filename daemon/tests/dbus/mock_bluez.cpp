@@ -19,6 +19,7 @@ constexpr const char* characteristic_interface = "org.bluez.GattCharacteristic1"
 struct Prop {
   std::string text;
   int boolean = -1;
+  std::int64_t number = -1;
   std::vector<std::string> list;
 };
 
@@ -39,6 +40,18 @@ int read_prop(sd_bus_message* m, Prop& out) {
     int b = 0;
     r = sd_bus_message_read(m, "v", "b", &b);
     if (r >= 0) out.boolean = b;
+    return r;
+  }
+  if (c == "u") {
+    std::uint32_t u = 0;
+    r = sd_bus_message_read(m, "v", "u", &u);
+    if (r >= 0) out.number = u;
+    return r;
+  }
+  if (c == "q") {
+    std::uint16_t q = 0;
+    r = sd_bus_message_read(m, "v", "q", &q);
+    if (r >= 0) out.number = q;
     return r;
   }
   if (c == "as" || c == "ao") {
@@ -306,6 +319,9 @@ struct MockBluez::Handlers {
     ad.local_name = props["LocalName"].text;
     ad.service_uuids = props["ServiceUUIDs"].list;
     ad.discoverable = props["Discoverable"].boolean == 1;
+    ad.discoverable_timeout = props["DiscoverableTimeout"].number;
+    ad.min_interval = props["MinInterval"].number;
+    ad.max_interval = props["MaxInterval"].number;
 
     self->_advertisement = ad;
     ++self->_advertisement_registrations;
