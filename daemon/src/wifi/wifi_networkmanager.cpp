@@ -353,17 +353,19 @@ void WifiNetworkManager::_status_ssid(std::shared_ptr<StatusJob> job) {
 // with the device's other properties came first, and an address that arrived between that
 // read and the activation was reported as connected with no address (seen in CI).
 void WifiNetworkManager::_status_ip(std::shared_ptr<StatusJob> job) {
-  _loop->get_property(nm_service, job->device.c_str(), device_interface, "Ip4Config", [self = shared_from_this(), job](sd_bus_message* reply, const dbus::CallError* error) {
-    std::string ip4;
-    if (!error) dbus::read_variant(reply, ip4);
-    if (!ip4.empty()) job->ip4 = ip4;
-    if (no_object(job->ip4)) return job->succeed();
+  _loop->get_property(nm_service, job->device.c_str(), device_interface, "Ip4Config",
+                      [self = shared_from_this(), job](sd_bus_message* reply, const dbus::CallError* error) {
+                        std::string ip4;
+                        if (!error) dbus::read_variant(reply, ip4);
+                        if (!ip4.empty()) job->ip4 = ip4;
+                        if (no_object(job->ip4)) return job->succeed();
 
-    self->_loop->get_property(nm_service, job->ip4.c_str(), ip4_config_interface, "AddressData", [job](sd_bus_message* address_reply, const dbus::CallError* address_error) {
-      if (!address_error) read_first_address(address_reply, job->status.ip);
-      job->succeed();
-    });
-  });
+                        self->_loop->get_property(nm_service, job->ip4.c_str(), ip4_config_interface, "AddressData",
+                                                  [job](sd_bus_message* address_reply, const dbus::CallError* address_error) {
+                                                    if (!address_error) read_first_address(address_reply, job->status.ip);
+                                                    job->succeed();
+                                                  });
+                      });
 }
 
 // --- scan ----------------------------------------------------------------------------
