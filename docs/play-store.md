@@ -7,8 +7,8 @@ The app is `com.tomcully.rpiledconfig`. That name is permanent once a build is u
 Google Play holds the key that signs what users install (Play App Signing). The project signs
 what it uploads with an upload key, which Play can replace if it is lost.
 
-- The key is a PKCS12 keystore kept outside the repository, by convention
-  `~/.android/rpiledconfig-upload.jks`.
+- The key is ECDSA on P-256, not RSA: the project uses no RSA. It is a PKCS12 keystore kept
+  outside the repository, by convention `~/.android/rpiledconfig-upload-ec.jks`.
 - `app/android/keystore.properties`, which git ignores, names it and holds its password.
   `app/android/app/build.gradle` reads it. Without that file a release is signed with the
   debug key, which installs on a test phone and which Play refuses.
@@ -16,14 +16,24 @@ what it uploads with an upload key, which Play can replace if it is lost.
 
 To make one, and write the properties file by hand:
 
-    keytool -genkeypair -keystore ~/.android/rpiledconfig-upload.jks -storetype PKCS12 \
-        -alias upload -keyalg RSA -keysize 4096 -validity 10000 \
+    keytool -genkeypair -keystore ~/.android/rpiledconfig-upload-ec.jks -storetype PKCS12 \
+        -alias upload -keyalg EC -groupname secp256r1 -sigalg SHA256withECDSA -validity 10000 \
         -dname "CN=T. Cully, O=RPiLEDConfig"
 
-    storeFile=/Users/you/.android/rpiledconfig-upload.jks
+    storeFile=/Users/you/.android/rpiledconfig-upload-ec.jks
     storePassword=...
     keyAlias=upload
     keyPassword=...
+
+A new upload key is registered with Play by asking for an upload key reset in Play Console
+(App integrity), with its certificate exported as PEM:
+
+    keytool -export -rfc -keystore ~/.android/rpiledconfig-upload-ec.jks -alias upload \
+        -file rpiledconfig-upload-ec.pem
+
+Until Play has accepted the reset, it refuses bundles signed with the new key. Whether Play
+takes an EC upload key at all is decided by that reset: if it refuses, an RSA key is the
+exception for this one external system, and this section says so.
 
 ## Building
 
