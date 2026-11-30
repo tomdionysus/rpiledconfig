@@ -59,6 +59,16 @@ class LedReaderPlugin(@Suppress("UNUSED_PARAMETER") proxy: VisionCameraProxy, op
       state["spotY"] = out[22]
     }
     state["orientation"] = frame.orientation.unionValue
+    // The strongest tiles, for the diagnostics log: "x,y low-high" each, with a * where the LED
+    // is seen. jni.cpp lays them out after the ID.
+    val strongest = StringBuilder()
+    val count = out[STRONGEST_FIRST + STRONGEST_FIELDS * REPORTED_TILES].toInt()
+    for (k in 0 until count) {
+      val at = STRONGEST_FIRST + STRONGEST_FIELDS * k
+      if (k > 0) strongest.append(' ')
+      strongest.append(String.format("%d,%d %.0f-%.0f%s", out[at].toInt(), out[at + 1].toInt(), out[at + 2], out[at + 3], if (out[at + 4] != 0.0) "*" else ""))
+    }
+    state["strongest"] = strongest.toString()
     return state
   }
 
@@ -68,6 +78,11 @@ class LedReaderPlugin(@Suppress("UNUSED_PARAMETER") proxy: VisionCameraProxy, op
   }
 
   companion object {
+    // As jni.cpp's Field layout and tracker.h's reported_tiles.
+    private const val STRONGEST_FIRST = 31
+    private const val STRONGEST_FIELDS = 5
+    private const val REPORTED_TILES = 6
+
     init {
       System.loadLibrary("ledreader")
     }

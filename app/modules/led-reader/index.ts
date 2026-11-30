@@ -43,6 +43,8 @@ export interface LedReaderState {
   /** This frame's brightness of the tile read (or the centre tile). */
   sample: number;
   orientation: string;
+  /** Diagnostics: the strongest tiles now, "x,y low-high" each, * where the LED is seen. */
+  strongest?: string;
 }
 
 /**

@@ -99,7 +99,7 @@ export function Navigator({ screens, initial = '/' }: NavigatorProps) {
 
   // Deep links, at launch and while running.
   const open = useCallback(
-    (url: string | null) => {
+    (url: string | null | undefined) => {
       const route = url ? routeFromUrl(url, known) : undefined;
       if (route) setStack([{ pathname: initial }, route]);
     },

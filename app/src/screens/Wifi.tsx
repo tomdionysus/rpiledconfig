@@ -430,7 +430,7 @@ function JoinSheet({
   const [psk, setPsk] = useState('');
   const [secure, setSecure] = useState(true);
   const [shown, setShown] = useState(false);
-  const first = useRef<TextInput>(null);
+  const first = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   // A fresh dialog each time it opens, and the first field focused once it is on screen.
   useEffect(() => {
