@@ -126,6 +126,43 @@ TEST(TrackerTest, TheSpotIsTheLedAndNotTheTileOrALampBesideIt) {
   EXPECT_NEAR(state.spot->y, led_y, 2);
 }
 
+// Close to the camera in a dim room the LED saturates a glow many tiles wide, as the A85 saw a
+// Pi 5 from a few centimetres: every tile in it blinks alike, the one read may be at its edge,
+// and the spot is still the glow's middle. The glow is brightest at the LED and fades outwards,
+// and a dimmer reflection blinks with it to one side.
+TEST(TrackerTest, TheSpotIsTheMiddleOfAGlowManyTilesWide) {
+  constexpr int width = 640;
+  constexpr int height = 360;
+  constexpr int led_x = 420;
+  constexpr int led_y = 120;
+  constexpr double glow = 110;
+  const auto levels = test::synthesize(vectors_id, {.seconds = 14, .off = 0, .on = 1, .start_ms = 1900, .jitter_ms = 3});
+
+  std::vector<std::uint8_t> picture(static_cast<std::size_t>(width * height));
+  Tracker tracker;
+  for (const auto& s : levels) {
+    for (int y = 0; y < height; ++y) {
+      for (int x = 0; x < width; ++x) {
+        double v = 8;
+        if (s.y > 0.5) {
+          // Saturated over most of the glow, falling off at its rim.
+          const double d = std::hypot(x - led_x, y - led_y);
+          if (d < glow) v = std::min(255.0, 8 + 400 * (1 - d / glow));
+          if (std::hypot(x - 120, y - 280) < 20) v = 120;
+        }
+        picture[static_cast<std::size_t>(y * width + x)] = static_cast<std::uint8_t>(v);
+      }
+    }
+    tracker.push(s.t, Plane{picture.data(), width, height, width, 1});
+  }
+
+  const auto& state = tracker.state();
+  ASSERT_TRUE(state.tile);
+  ASSERT_TRUE(state.spot);
+  EXPECT_NEAR(state.spot->x, led_x, 4);
+  EXPECT_NEAR(state.spot->y, led_y, 4);
+}
+
 // A longer T needs a longer history, and everything else in the tracker scales with it.
 TEST(TrackerTest, ReadsAtEveryRate) {
   for (const double symbol : {33.0, 51.0, 77.0}) {
