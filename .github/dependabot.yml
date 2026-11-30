@@ -7,6 +7,11 @@
 # Dependabot proposes version updates for the actions CI uses and the app's npm packages,
 # monthly and grouped, so a bump is one pull request to review rather than many. A new
 # dependency is never proposed: Dependabot only updates what is already there.
+#
+# Not proposed for the app: React Native and what is versioned with it, as an upgrade
+# changes the checked-in android/ project too (Gradle, the Android plugin) and is done by
+# hand with React Native's upgrade helper; and any major version, which is a port, not a
+# bump (VisionCamera 5 rewrote the frame-processor API the LED reader is built on).
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -22,6 +27,14 @@ updates:
     schedule:
       interval: monthly
     open-pull-requests-limit: 5
+    ignore:
+      - dependency-name: "react"
+      - dependency-name: "react-native"
+      - dependency-name: "@types/react"
+      - dependency-name: "@react-native/*"
+      - dependency-name: "@react-native-community/cli*"
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
     groups:
       app-development:
         dependency-type: development
