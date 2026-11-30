@@ -79,19 +79,17 @@ void Tracker::_locate(const Plane& plane) {
     return;
   }
 
-  // The tile and half a tile around it: an LED on a tile's edge is still found whole.
+  // The whole picture, not the tile being read: close to the camera in a dim room the LED
+  // saturates a patch many tiles wide, any of which reads, and on the A85 the tile taken was at
+  // the patch's edge, 240 pixels from the LED.
   const int step = std::max(1, _config.step);
-  const int margin = _state.tile->width / 2;
-  const int x0 = std::max(0, _state.tile->x - margin);
-  const int y0 = std::max(0, _state.tile->y - margin);
-  const int x1 = std::min(plane.width, _state.tile->x + _state.tile->width + margin);
-  const int y1 = std::min(plane.height, _state.tile->y + _state.tile->height + margin);
-  const int columns = (x1 - x0 + step - 1) / step;
-  const int rows = (y1 - y0 + step - 1) / step;
+  const int columns = (plane.width + step - 1) / step;
+  const int rows = (plane.height + step - 1) / step;
   if (columns <= 0 || rows <= 0) return;
+  const auto cells = static_cast<std::size_t>(columns) * static_cast<std::size_t>(rows);
 
   const auto sample = [&](int column, int row) {
-    return plane.data[static_cast<std::ptrdiff_t>(y0 + row * step) * plane.row_stride + static_cast<std::ptrdiff_t>(x0 + column * step) * plane.pixel_stride];
+    return plane.data[static_cast<std::ptrdiff_t>(row * step) * plane.row_stride + static_cast<std::ptrdiff_t>(column * step) * plane.pixel_stride];
   };
 
   if (_dark_tile != _chosen) {
@@ -100,53 +98,76 @@ void Tracker::_locate(const Plane& plane) {
   }
 
   if (!_state.reader.level) {
-    _dark.resize(static_cast<std::size_t>(columns) * static_cast<std::size_t>(rows));
+    _dark.resize(cells);
     for (int row = 0; row < rows; ++row) {
       for (int column = 0; column < columns; ++column) _dark[static_cast<std::size_t>(row * columns + column)] = sample(column, row);
     }
     _dark_tile = _chosen;
-    _dark_x = x0;
-    _dark_y = y0;
     _dark_columns = columns;
     _dark_rows = rows;
     return;
   }
 
-  if (!_dark_tile || _dark_x != x0 || _dark_y != y0 || _dark_columns != columns || _dark_rows != rows) return;
+  if (!_dark_tile || _dark_columns != columns || _dark_rows != rows) return;
 
   // What the LED changed, not what is brightest: a lamp beside it is bright in both.
+  _change.resize(cells);
   int largest = 0;
-  int peak_column = 0;
-  int peak_row = 0;
   for (int row = 0; row < rows; ++row) {
     for (int column = 0; column < columns; ++column) {
-      const int change = sample(column, row) - _dark[static_cast<std::size_t>(row * columns + column)];
-      if (change > largest) {
-        largest = change;
-        peak_column = column;
-        peak_row = row;
-      }
+      const auto at = static_cast<std::size_t>(row * columns + column);
+      const int change = sample(column, row) - _dark[at];
+      _change[at] = static_cast<std::int16_t>(change);
+      largest = std::max(largest, change);
     }
   }
   constexpr int least_change = 16;
   if (largest < least_change) return;
 
-  // Only the core around the peak: a lens's reflections of the LED blink with it, and on the A85
-  // they pulled a wider measure 25 pixels off the LED.
+  // Of what changed nearly as much as the most, the largest connected patch: a lens's dimmer
+  // reflections of the LED fall below the threshold, and its glow, where the LED saturates the
+  // picture, is centred on it.
   const int threshold = largest * 3 / 4;
-  const int reach = _state.tile->width / 2 / step;
+  _component.assign(cells, 0);
   double weight = 0;
   double sum_x = 0;
   double sum_y = 0;
-  for (int row = std::max(0, peak_row - reach); row <= std::min(rows - 1, peak_row + reach); ++row) {
-    for (int column = std::max(0, peak_column - reach); column <= std::min(columns - 1, peak_column + reach); ++column) {
-      const int change = sample(column, row) - _dark[static_cast<std::size_t>(row * columns + column)];
-      if (change < threshold) continue;
-      weight += change;
-      sum_x += change * (x0 + column * step);
-      sum_y += change * (y0 + row * step);
+  std::int32_t label = 0;
+  for (std::size_t start = 0; start < cells; ++start) {
+    if (_component[start] != 0 || _change[start] < threshold) continue;
+    ++label;
+    double patch_weight = 0;
+    double patch_x = 0;
+    double patch_y = 0;
+    _queue.clear();
+    _queue.push_back(start);
+    _component[start] = label;
+    for (std::size_t next = 0; next < _queue.size(); ++next) {
+      const std::size_t at = _queue[next];
+      const int column = static_cast<int>(at % static_cast<std::size_t>(columns));
+      const int row = static_cast<int>(at / static_cast<std::size_t>(columns));
+      patch_weight += _change[at];
+      patch_x += _change[at] * (column * step);
+      patch_y += _change[at] * (row * step);
+      for (int dy = -1; dy <= 1; ++dy) {
+        for (int dx = -1; dx <= 1; ++dx) {
+          const int c = column + dx;
+          const int r = row + dy;
+          if (c < 0 || r < 0 || c >= columns || r >= rows) continue;
+          const auto near = static_cast<std::size_t>(r * columns + c);
+          if (_component[near] != 0 || _change[near] < threshold) continue;
+          _component[near] = label;
+          _queue.push_back(near);
+        }
+      }
+    }
+    if (patch_weight > weight) {
+      weight = patch_weight;
+      sum_x = patch_x;
+      sum_y = patch_y;
     }
   }
+  if (weight <= 0) return;
 
   // Smoothed, so that the box does not shake with the picture's noise.
   constexpr double follow = 0.3;
@@ -175,8 +196,22 @@ const TrackerState& Tracker::_update(double t) {
   int candidates = 0;
   std::optional<int> best;
   double best_contrast = 0;
+  // The strongest few by contrast, for the diagnostics log: an insertion into a short list.
+  std::array<std::pair<double, std::size_t>, reported_tiles> strongest{};
+  std::size_t strongest_count = 0;
   for (std::size_t i = 0; i < tiles; ++i) {
-    if (!_detectors[i].push(t, _values[i])) continue;
+    const bool seen = _detectors[i].push(t, _values[i]);
+    const double contrast = _detectors[i].contrast();
+    if (contrast > 0 && (strongest_count < reported_tiles || contrast > strongest[reported_tiles - 1].first)) {
+      std::size_t at = std::min(strongest_count, reported_tiles - 1);
+      while (at > 0 && strongest[at - 1].first < contrast) {
+        strongest[at] = strongest[at - 1];
+        --at;
+      }
+      strongest[at] = {contrast, i};
+      strongest_count = std::min(strongest_count + 1, reported_tiles);
+    }
+    if (!seen) continue;
     ++candidates;
     if (_detectors[i].contrast() > best_contrast) {
       best_contrast = _detectors[i].contrast();
@@ -184,6 +219,15 @@ const TrackerState& Tracker::_update(double t) {
     }
   }
   _state.candidates = candidates;
+  _state.strongest_count = strongest_count;
+  for (std::size_t k = 0; k < strongest_count; ++k) {
+    const std::size_t i = strongest[k].second;
+    const auto& detector = _detectors[i];
+    const int column = static_cast<int>(i) % _columns;
+    const int row = static_cast<int>(i) / _columns;
+    _state.strongest[k] = TileReport{column * _config.tile, row * _config.tile, detector.middle() - detector.contrast() / 2,
+                                     detector.middle() + detector.contrast() / 2, detector.seen()};
+  }
 
   // Keep reading the chosen tile while the LED is there, or briefly gone; otherwise take the
   // best tile the LED is seen in now.

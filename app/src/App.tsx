@@ -45,7 +45,7 @@ export function App() {
   return (
     <View style={styles.root}>
       <SafeAreaProvider>
-        <StatusBar barStyle="light-content" backgroundColor="transparent" translucent />
+        <StatusBar barStyle="light-content" />
         <AppProvider>{initial ? <Navigator screens={SCREENS} initial={initial} /> : null}</AppProvider>
       </SafeAreaProvider>
     </View>

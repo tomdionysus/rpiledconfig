@@ -6,13 +6,15 @@
 //
 buildscript {
     ext {
-        buildToolsVersion = "36.0.0"
+        buildToolsVersion = "37.0.0"
         // 26: Android 8. react-native-ble-plx and VisionCamera want no more.
         minSdkVersion = 26
-        compileSdkVersion = 36
+        compileSdkVersion = 37
         targetSdkVersion = 36
-        ndkVersion = "27.1.12297006"
-        kotlinVersion = "2.1.20"
+        // 28: React Native 0.88's libraries are built with it, and react-native-worklets-core
+        // then needs its libc++ (__cxa_init_primary_exception); with 27 the app died at start.
+        ndkVersion = "28.2.13676358"
+        kotlinVersion = "2.2.0"
     }
     repositories {
         google()

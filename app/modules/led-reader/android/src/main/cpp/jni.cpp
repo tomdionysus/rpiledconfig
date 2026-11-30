@@ -43,7 +43,11 @@ enum Field {
   spot_x,
   spot_y,
   id_first,
-  field_count = id_first + 8,
+  // The strongest tiles, each x, y, low, high, seen; then how many there are.
+  strongest_first = id_first + 8,
+  strongest_fields = 5,
+  strongest_count = strongest_first + strongest_fields * static_cast<int>(rpiledconfig::reader::reported_tiles),
+  field_count,
 };
 
 }  // namespace
@@ -102,6 +106,15 @@ JNIEXPORT jboolean JNICALL Java_com_tomcully_ledreader_LedReaderPlugin_nativePus
     v[spot_x] = s.spot->x;
     v[spot_y] = s.spot->y;
   }
+  for (std::size_t k = 0; k < s.strongest_count; ++k) {
+    double* tile = v + strongest_first + strongest_fields * static_cast<int>(k);
+    tile[0] = s.strongest[k].x;
+    tile[1] = s.strongest[k].y;
+    tile[2] = s.strongest[k].low;
+    tile[3] = s.strongest[k].high;
+    tile[4] = s.strongest[k].seen ? 1 : 0;
+  }
+  v[strongest_count] = static_cast<double>(s.strongest_count);
   env->SetDoubleArrayRegion(out, 0, field_count, v);
   return JNI_TRUE;
 }

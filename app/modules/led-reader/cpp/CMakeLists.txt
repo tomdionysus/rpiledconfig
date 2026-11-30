@@ -12,7 +12,7 @@
 cmake_minimum_required(VERSION 3.24...4.4)
 
 # The same number as daemon/CMakeLists.txt, set by hand at a release: nothing checks this one.
-project(led_reader VERSION 0.5.3 LANGUAGES CXX)
+project(led_reader VERSION 0.5.4 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

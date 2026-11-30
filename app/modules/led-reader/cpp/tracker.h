@@ -47,6 +47,18 @@ struct Spot {
   double y = 0;
 };
 
+// A tile among the strongest blinkers, for the diagnostics log: where it is, its running
+// minimum and maximum brightness, and whether the LED is seen in it now.
+struct TileReport {
+  int x = 0;
+  int y = 0;
+  double low = 0;
+  double high = 0;
+  bool seen = false;
+};
+
+inline constexpr std::size_t reported_tiles = 6;
+
 struct TrackerConfig {
   // Tile side and pixel step, in pixels of the plane.
   int tile = 40;
@@ -64,6 +76,9 @@ struct TrackerState {
   int plane_height = 0;
   // Tiles in which the LED is seen now.
   int candidates = 0;
+  // The tiles with the greatest contrast now, greatest first, seen or not.
+  std::array<TileReport, reported_tiles> strongest{};
+  std::size_t strongest_count = 0;
   // This frame's brightness of the tile read, or of the centre tile when none is: what a
   // recording keeps.
   double sample = 0;
@@ -101,13 +116,15 @@ class Tracker {
   std::optional<int> _chosen;
   std::unique_ptr<Reader> _reader;
   double _chosen_lost_since = -1;
-  // The search area's last dark frame, in rows of samples, and the tile it belongs to.
+  // The picture's last dark frame, in rows of samples, and the tile read when it was taken.
   std::vector<std::uint8_t> _dark;
   std::optional<int> _dark_tile;
-  int _dark_x = 0;
-  int _dark_y = 0;
   int _dark_columns = 0;
   int _dark_rows = 0;
+  // Working space for finding the LED: each sample's change, its patch, and the patch's queue.
+  std::vector<std::int16_t> _change;
+  std::vector<std::int32_t> _component;
+  std::vector<std::size_t> _queue;
   TrackerState _state;
 };
 

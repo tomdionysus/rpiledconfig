@@ -40,8 +40,8 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // The same number as daemon/CMakeLists.txt project() and the README (check_version.cmake).
-        versionCode 503
-        versionName "0.5.3"
+        versionCode 504
+        versionName "0.5.4"
 
         // -Prpiledconfig.diagnostics=true: the app logs what it measures (adb logcat -s
         // ReactNativeJS) and shows the platform's own words under an error; src/util/diagnostics.ts.
@@ -69,7 +69,7 @@ android {
             // on and its logs read without Metro.
             debuggable((findProperty('rpiledconfig.debuggableRelease') ?: 'false').toBoolean())
             minifyEnabled enableProguardInReleaseBuilds
-            proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
 }
