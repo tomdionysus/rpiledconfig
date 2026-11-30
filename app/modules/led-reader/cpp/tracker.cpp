@@ -196,8 +196,22 @@ const TrackerState& Tracker::_update(double t) {
   int candidates = 0;
   std::optional<int> best;
   double best_contrast = 0;
+  // The strongest few by contrast, for the diagnostics log: an insertion into a short list.
+  std::array<std::pair<double, std::size_t>, reported_tiles> strongest{};
+  std::size_t strongest_count = 0;
   for (std::size_t i = 0; i < tiles; ++i) {
-    if (!_detectors[i].push(t, _values[i])) continue;
+    const bool seen = _detectors[i].push(t, _values[i]);
+    const double contrast = _detectors[i].contrast();
+    if (contrast > 0 && (strongest_count < reported_tiles || contrast > strongest[reported_tiles - 1].first)) {
+      std::size_t at = std::min(strongest_count, reported_tiles - 1);
+      while (at > 0 && strongest[at - 1].first < contrast) {
+        strongest[at] = strongest[at - 1];
+        --at;
+      }
+      strongest[at] = {contrast, i};
+      strongest_count = std::min(strongest_count + 1, reported_tiles);
+    }
+    if (!seen) continue;
     ++candidates;
     if (_detectors[i].contrast() > best_contrast) {
       best_contrast = _detectors[i].contrast();
@@ -205,6 +219,15 @@ const TrackerState& Tracker::_update(double t) {
     }
   }
   _state.candidates = candidates;
+  _state.strongest_count = strongest_count;
+  for (std::size_t k = 0; k < strongest_count; ++k) {
+    const std::size_t i = strongest[k].second;
+    const auto& detector = _detectors[i];
+    const int column = static_cast<int>(i) % _columns;
+    const int row = static_cast<int>(i) / _columns;
+    _state.strongest[k] = TileReport{column * _config.tile, row * _config.tile, detector.middle() - detector.contrast() / 2,
+                                     detector.middle() + detector.contrast() / 2, detector.seen()};
+  }
 
   // Keep reading the chosen tile while the LED is there, or briefly gone; otherwise take the
   // best tile the LED is seen in now.

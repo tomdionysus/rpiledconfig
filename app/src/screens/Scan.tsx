@@ -131,7 +131,8 @@ export default function ScanScreen() {
       console.log(
         `[reader] t=${(next.t / 1000).toFixed(1)} s, ${measuredFps.toFixed(1)} fps measured (asked ${FPS}, format max ${format?.maxFps ?? '?'}, using ${fps}, T ${SYMBOL_MS} ms), LED seen ${next.ledSeen}, ${Math.floor(next.coverage * 100)}% seen, contrast ${next.contrast.toFixed(0)}, ` +
           `${next.candidates} candidate tiles, tile ${next.tileX ?? '-'},${next.tileY ?? '-'} of ${next.planeWidth}x${next.planeHeight}, tries ${next.tries}, ` +
-          `${next.erasures} unsure${next.idHex ? ', read' : ''}`,
+          `${next.erasures} unsure${next.idHex ? ', read' : ''}, spot ${next.spotX?.toFixed(0) ?? '-'},${next.spotY?.toFixed(0) ?? '-'}, ` +
+          `${next.orientation}, strongest ${next.strongest ?? '-'}`,
       );
     }
   }, []);
