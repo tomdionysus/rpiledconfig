@@ -5,7 +5,7 @@
 
 # RPiLEDConfig
 
-*v0.5.4*
+*v0.5.5*
 
 | What it shows | Status |
 | --- | --- |
