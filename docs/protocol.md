@@ -251,6 +251,10 @@ LED is dark (left to its trigger) until a phone writes Blink.
   advertisement's discoverable timeout is 0). No BLE-level bonding or pairing is used
   or requested: the security is the application layer below, so the link
   works the same on every phone and every BlueZ.
+- Advertised every 100 to 150 ms (the advertisement's MinInterval and
+  MaxInterval). Left to the kernel it was every 1.28 s, and with the Pi's own
+  WiFi sharing its radio a phone a few centimetres away heard one advertisement
+  in 24 s and lost the Pi from its list.
 
 Service UUID `2a7f0001-7e1d-4c3a-9b5e-0f8a6d4c2b10`. Characteristics share the
 base and differ in the first group:

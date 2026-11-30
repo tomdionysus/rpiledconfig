@@ -54,6 +54,10 @@ class BleBluez : public BleService, public std::enable_shared_from_this<BleBluez
   static constexpr const char* service_path = "/com/tomcully/rpiledconfig/service0";
   static constexpr const char* advertisement_path = "/com/tomcully/rpiledconfig/advertisement0";
 
+  // How often the advertisement goes out, in milliseconds (docs/protocol.md, BLE).
+  static constexpr std::uint32_t advertising_min_interval_ms = 100;
+  static constexpr std::uint32_t advertising_max_interval_ms = 150;
+
   // The characteristics in the order of the Characteristic enum, at service_path/charN.
   static std::string characteristic_path(Characteristic characteristic);
 

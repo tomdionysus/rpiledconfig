@@ -6,6 +6,7 @@
 //
 #pragma once
 
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <optional>
@@ -51,6 +52,10 @@ class MockBluez : public MockService {
     std::string local_name;
     std::vector<std::string> service_uuids;
     bool discoverable = false;
+    // -1 where the application left the property out.
+    std::int64_t discoverable_timeout = -1;
+    std::int64_t min_interval = -1;
+    std::int64_t max_interval = -1;
   };
 
   struct Outcome {

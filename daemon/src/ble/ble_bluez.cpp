@@ -184,6 +184,18 @@ struct BleBluezHandlers {
     return sd_bus_message_append_basic(reply, SD_BUS_TYPE_UINT16, &none);
   }
 
+  // Left out, the kernel advertises every 1.28 s, and with the Pi's WiFi sharing the radio a
+  // phone a few centimetres away heard one advertisement in 24 s (docs/protocol.md, BLE).
+  static int min_interval(sd_bus*, const char*, const char*, const char*, sd_bus_message* reply, void*, sd_bus_error*) {
+    const std::uint32_t ms = BleBluez::advertising_min_interval_ms;
+    return sd_bus_message_append_basic(reply, SD_BUS_TYPE_UINT32, &ms);
+  }
+
+  static int max_interval(sd_bus*, const char*, const char*, const char*, sd_bus_message* reply, void*, sd_bus_error*) {
+    const std::uint32_t ms = BleBluez::advertising_max_interval_ms;
+    return sd_bus_message_append_basic(reply, SD_BUS_TYPE_UINT32, &ms);
+  }
+
   static int release(sd_bus_message* message, void* userdata, sd_bus_error*) {
     auto* self = static_cast<BleBluez*>(userdata);
     if (self->_advertisement_registered) self->_logger->warn("BlueZ released the advertisement (the adapter went away or was powered off)");
@@ -269,6 +281,8 @@ const sd_bus_vtable advertisement_vtable[] = {
     SD_BUS_PROPERTY("LocalName", "s", BleBluezHandlers::local_name, 0, SD_BUS_VTABLE_PROPERTY_CONST),
     SD_BUS_PROPERTY("Discoverable", "b", BleBluezHandlers::discoverable, 0, SD_BUS_VTABLE_PROPERTY_CONST),
     SD_BUS_PROPERTY("DiscoverableTimeout", "q", BleBluezHandlers::discoverable_timeout, 0, SD_BUS_VTABLE_PROPERTY_CONST),
+    SD_BUS_PROPERTY("MinInterval", "u", BleBluezHandlers::min_interval, 0, SD_BUS_VTABLE_PROPERTY_CONST),
+    SD_BUS_PROPERTY("MaxInterval", "u", BleBluezHandlers::max_interval, 0, SD_BUS_VTABLE_PROPERTY_CONST),
     SD_BUS_METHOD("Release", "", "", BleBluezHandlers::release, SD_BUS_VTABLE_UNPRIVILEGED),
     SD_BUS_VTABLE_END,
 };

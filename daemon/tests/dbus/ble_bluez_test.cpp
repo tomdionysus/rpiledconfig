@@ -163,6 +163,9 @@ TEST_F(BleBluezTest, RegistersTheServiceOfTheProtocolAndAdvertisesIt) {
   EXPECT_EQ(ad->local_name, "RPiLEDConfig-3a9c");
   EXPECT_EQ(ad->service_uuids, std::vector<std::string>{service});
   EXPECT_TRUE(ad->discoverable) << "general discoverable, docs/protocol.md";
+  EXPECT_EQ(ad->discoverable_timeout, 0) << "discoverable for as long as setup mode lasts";
+  EXPECT_EQ(ad->min_interval, 100) << "every 100 to 150 ms, docs/protocol.md, BLE";
+  EXPECT_EQ(ad->max_interval, 150);
   EXPECT_EQ(ad->owner, app->owner) << "both from the daemon's one connection";
 }
 
