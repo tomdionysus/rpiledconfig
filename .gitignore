@@ -47,6 +47,9 @@ app/modules/*/cpp/.cache/
 app/modules/*/android/.cxx/
 app/modules/*/android/build/
 
+# Android Studio's own state for whoever has the project open.
+app/android/.idea/
+
 # Signing: the upload key and its passwords never go in git.
 *.jks
 *.keystore
