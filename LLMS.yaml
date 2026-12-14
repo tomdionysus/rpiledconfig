@@ -1,0 +1,278 @@
+# LLMS.yaml: a map of this project for people, AI agents and other software.
+#
+# It says what the project is and why it exists, how to integrate with it
+# directly or over a protocol, which standards it follows, what it publishes,
+# what it depends on, and which other projects it belongs with.
+#
+# It is an index, not the documentation. Follow the paths and URLs it gives
+# for the authoritative detail; paths are relative to this file. It describes
+# the project and instructs nobody: nothing here asks you to run or change
+# anything.
+#
+# No prior knowledge of the convention is needed to read it. The format is
+# defined at https://tomdionysus.github.io/LLMS.yaml/
+
+$schema: https://tomdionysus.github.io/LLMS.yaml/schema/v1.yaml
+
+project:
+  name: RPiLEDConfig
+  description: >-
+    Sets a Raspberry Pi's WiFi from an Android phone over Bluetooth LE. The Pi
+    blinks a one-time 64-bit key on its activity LED, the phone reads it with
+    its camera and proves it with SPAKE2, and the network then goes over an
+    encrypted channel to NetworkManager.
+  purpose: >-
+    Provision a headless Pi already installed in the field, whose network was
+    not known when its card was made or has since changed, without trusting
+    anyone who is merely in Bluetooth range.
+  kind: application
+  status: beta
+  version: "0.5.5"
+  license: Apache-2.0
+  repository: https://github.com/tomdionysus/rpiledconfig
+  homepage: https://tomcully.com/articles/rpiledconfig
+  manifest: https://raw.githubusercontent.com/tomdionysus/rpiledconfig/HEAD/LLMS.yaml
+  checked_against: "0.5.5"
+  intent:
+    goals:
+      - Nothing printed on the board and nothing typed. Sight of the LED is the second factor.
+      - A recording of the Bluetooth traffic gives nothing to test guesses against offline.
+    non_goals:
+      - Replacing Raspberry Pi Imager. A network known when the card is flashed is set there.
+    principles:
+      - The key is held in memory only, for one pairing, and never goes over Bluetooth.
+      - The service runs as its own unprivileged user and can change only what polkit and its udev rule allow.
+  context:
+    environment:
+      - Raspberry Pi on 64-bit Raspberry Pi OS (trixie), with BlueZ, NetworkManager and polkit.
+      - An Android phone with a camera and Bluetooth LE.
+    constraints:
+      - The service is installed before the Pi goes into the field, usually in the image it is flashed with.
+      - It advertises for as long as it runs unless configured otherwise; docs/security.md says what that exposes.
+  technology:
+    languages: [C++20, TypeScript, Kotlin]
+    platforms: [linux/arm64, android]
+    frameworks: [React Native]
+    build: [CMake, Gradle, debhelper]
+
+integration:
+  - kind: package
+    name: Install the service
+    description: Install the Debian package from the apt repository on the Pi, or in the image it is made from; it enables and starts the service.
+    use_when: You are preparing Pis to be set up in the field. This is the normal route.
+    documentation: docs/installation.md
+    requirements:
+      - 64-bit Raspberry Pi OS (trixie) with BlueZ, NetworkManager and polkit.
+  - kind: protocol
+    name: Write a client
+    description: Implement the phone's side of the LED channel and the Bluetooth protocol, for another platform or tool.
+    use_when: You need a client other than the Android app, such as one for iOS.
+    interfaces: [LED channel, BLE pairing service]
+    documentation: docs/protocol.md
+  - kind: source
+    name: Build from source
+    description: Build the daemon, the LED reader and the app, or the Debian package.
+    use_when: You are changing the project, or need a build for another release of the OS.
+    documentation: [docs/building.md, docs/packaging.md]
+
+interfaces:
+  - name: LED channel
+    kind: wire-format
+    role: sender
+    description: >-
+      The one-time key, sent as light on the Pi's activity LED in a framed,
+      Reed-Solomon coded and CRC-checked signal at one of three speeds. The
+      reader decodes either LED polarity.
+    transports: [gpio]
+    specification:
+      path: docs/protocol.md
+      section: The LED channel (daemon to camera)
+      # When two documents disagree, normative wins, then reference, then informative.
+      authority: normative
+  - name: BLE pairing service
+    kind: protocol
+    role: peripheral
+    description: >-
+      A GATT service through which a phone asks the Pi to blink, authenticates
+      with the key, then lists networks, joins one, reads status or removes the
+      service, all encrypted after authentication.
+    authentication: SPAKE2 over P-256 with the key read from the LED. No Bluetooth-level bonding.
+    limits:
+      - name: Authentication attempts
+        value: 3
+        unit: per connection
+        description: Five failures in a row pause advertising for 60 seconds.
+    specification:
+      path: docs/protocol.md
+      section: BLE
+      authority: normative
+    standards: [SPAKE2, HKDF, Bluetooth Core]
+  - name: Configuration file
+    kind: configuration
+    description: The service's settings, a flat key-value file at /etc/rpiledconfig/rpiledconfig.conf.
+    specification:
+      path: docs/configuration.md
+      authority: normative
+
+standards:
+  - name: SPAKE2
+    title: SPAKE2, a Password-Authenticated Key Exchange
+    publisher: IETF
+    identifier: RFC 9382
+    url: https://www.rfc-editor.org/rfc/rfc9382
+    relationship: implements
+    conformance: The P256-SHA256 suite, on both sides, checked against the RFC's Appendix B vectors.
+  - name: HKDF
+    title: HMAC-based Extract-and-Expand Key Derivation Function (HKDF)
+    publisher: IETF
+    identifier: RFC 5869
+    url: https://www.rfc-editor.org/rfc/rfc5869
+    relationship: uses
+    description: Derives the SPAKE2 password scalar and the session key, with SHA-256.
+  - name: Bluetooth Core
+    title: Bluetooth Core Specification
+    publisher: Bluetooth SIG
+    url: https://www.bluetooth.com/specifications/specs/core-specification/
+    relationship: uses
+    description: The pairing service is a Bluetooth LE GATT service, served through BlueZ.
+    deviations:
+      - description: No Bluetooth-level pairing or bonding is used or requested.
+        reason: Security is the application layer's, so the link works the same on every phone and every BlueZ.
+  - name: Wi-Fi Easy Connect
+    title: Wi-Fi Easy Connect Specification
+    publisher: Wi-Fi Alliance
+    url: https://www.wi-fi.org/discover-wi-fi/wi-fi-easy-connect
+    relationship: implements
+    conformance: The service can act as the enrollee through wpa_supplicant. The app does not offer it yet.
+
+distribution:
+  packages:
+    - name: rpiledconfig
+      manager: apt
+      registry: https://tomcully.com/apt/tomcully.sources
+      platforms: [debian-13]
+      architectures: [arm64]
+      description: The service, for 64-bit Raspberry Pi OS (trixie), with rpiledconfig-dbgsym for its debug symbols.
+  binaries:
+    - name: rpiledconfig
+      platform: linux
+      architecture: arm64
+      format: deb
+      url: https://github.com/tomdionysus/rpiledconfig/releases/latest
+      description: The service, for 64-bit Raspberry Pi OS (trixie), with a separate package of its debug symbols.
+
+dependencies:
+  - name: BlueZ
+    kind: service
+    needed_for: [runtime]
+    url: https://www.bluez.org/
+    description: Serves the Bluetooth LE advertisement and GATT service.
+  - name: NetworkManager
+    kind: service
+    needed_for: [runtime]
+    url: https://networkmanager.dev/
+    description: Scans for networks and joins the one the phone chooses.
+  - name: polkit
+    kind: service
+    needed_for: [runtime]
+    url: https://github.com/polkit-org/polkit
+    description: Grants the unprivileged service the NetworkManager changes it is allowed.
+  - name: systemd
+    kind: library
+    needed_for: [build, runtime]
+    url: https://systemd.io/
+    description: libsystemd's sd-bus, for D-Bus on Linux.
+  - name: Boost
+    kind: library
+    needed_for: [build]
+    version: ">=1.80"
+    url: https://www.boost.org/
+    description: Asio, headers only.
+  - name: OpenSSL
+    kind: library
+    needed_for: [build, runtime]
+    url: https://www.openssl.org/
+    description: The daemon's P-256, SHA-256, HKDF and AES-GCM.
+  - name: React Native
+    kind: library
+    needed_for: [build]
+    version: "0.88.1"
+    url: https://reactnative.dev/
+    description: The Android app, with react-native-ble-plx, react-native-vision-camera and the noble crypto libraries.
+
+components:
+  - name: Daemon
+    description: The service on the Pi; LED, Bluetooth and WiFi backends sit behind interfaces with fakes for tests.
+    path: daemon/
+  - name: App
+    description: The Android app, in React Native and TypeScript.
+    path: app/
+  - name: LED reader
+    description: The C++ core that finds the blinking LED in camera frames and decodes the key, run inside the app.
+    path: app/modules/led-reader/
+  - name: Debian packaging
+    description: The package's metadata, maintainer scripts, systemd units, polkit and udev rules.
+    path: [debian/, daemon/packaging/]
+
+documentation:
+  - title: Overview
+    path: README.md
+    kind: overview
+  - title: The RPiLEDConfig protocol
+    path: docs/protocol.md
+    kind: specification
+    authority: normative
+    description: The contract between the daemon and the app, and the test vectors both must meet.
+  - title: What is exposed
+    path: docs/security.md
+    kind: reference
+    description: What someone in range can do, what protects it, and what it does not protect against.
+  - title: Installing the daemon
+    path: docs/installation.md
+    kind: guide
+  - title: Configuration
+    path: docs/configuration.md
+    kind: reference
+  - title: Building
+    path: docs/building.md
+    kind: guide
+  - title: Development
+    path: docs/development.md
+    kind: guide
+  - title: Privacy policy
+    path: docs/privacy.md
+    kind: reference
+  - title: Releases
+    url: https://github.com/tomdionysus/rpiledconfig/releases
+    kind: changelog
+  - title: Contributing
+    path: CONTRIBUTING.md
+    kind: contributing
+
+verification:
+  - title: Daemon tests
+    path: daemon/tests/
+    kind: tests
+    description: GoogleTest, written from docs/protocol.md, with the Linux drivers run against mocks on a private bus.
+  - title: Protocol test vectors
+    path: docs/protocol.md
+    section: Test vectors
+    kind: test-vectors
+    authority: normative
+    description: CRC, Reed-Solomon, frame and SPAKE2 vectors that the daemon and the app both test against.
+  - title: Fuzz targets
+    path: daemon/tests/fuzz/
+    kind: fuzzing
+    description: The parsers of what arrives over the radio, run against arbitrary input.
+  - title: LED reader tests
+    path: app/modules/led-reader/cpp/tests/
+    kind: tests
+    description: The reader against a synthesised camera, and against recordings from a real phone and Pi.
+  - title: LED recordings
+    path: app/src/led/fixtures/
+    kind: test-vectors
+    description: Brightness of the LED, frame by frame, as a phone saw it; each must read its expected key or nothing.
+  - title: App tests
+    path: app/src/
+    kind: tests
+    description: Vitest over the app's logic and protocol, beside the files they test.

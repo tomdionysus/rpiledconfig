@@ -65,7 +65,7 @@ if(RPILEDCONFIG_WARNINGS_AS_ERRORS)
     target_compile_options(rpiledconfig_warnings INTERFACE -Werror)
 endif()
 
-# The package's version is this project()'s; the app and the README must agree, and a
+# The package's version is this project()'s; the app and LLMS.yaml must agree, and a
 # configuration that finds they do not stops here.
 set(RPILEDCONFIG_VERSION "${PROJECT_VERSION}")
 set(RPILEDCONFIG_REPO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/..")

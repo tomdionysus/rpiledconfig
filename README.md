@@ -5,8 +5,6 @@
 
 # RPiLEDConfig
 
-*v0.5.5*
-
 | What it shows | Status |
 | --- | --- |
 | The latest release: the Debian package, with its debug symbols | [![Release](https://img.shields.io/github/v/release/tomdionysus/rpiledconfig?display_name=release&label=latest)](https://github.com/tomdionysus/rpiledconfig/releases/latest) |
@@ -97,6 +95,11 @@ once the phone has read it. `docs/installation.md` has the rest.
 | `docs/development.md` | Tests, recordings, diagnostics and CI |
 | `docs/play-store.md` | Releasing the app to Google Play |
 | `docs/licensing.md` | The licences of what this is built from |
+
+## Project map
+
+[`LLMS.yaml`](LLMS.yaml) describes this project for people and for AI agents: what it is, how
+to integrate with it, the standards it follows and where the documentation is.
 
 ## Status
 

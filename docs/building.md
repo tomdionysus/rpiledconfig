@@ -39,8 +39,8 @@ are not built there.
 
 `daemon/CMakePresets.json` has presets for the usual combinations: `default` (Debug, into
 `daemon/build`), and `tests`, `asan`, `tsan`, `coverage` and `release`, each into
-`daemon/build-<preset>`. Without a preset or a build type, the build type is Release. Configuring checks that the daemon's version, `app/app.json` and the README's version
-line agree (`daemon/packaging/check_version.cmake`).
+`daemon/build-<preset>`. Without a preset or a build type, the build type is Release. Configuring checks that the daemon's version, `app/app.json` and the version in
+`LLMS.yaml` agree (`daemon/packaging/check_version.cmake`).
 
 ## Fuzzing
 

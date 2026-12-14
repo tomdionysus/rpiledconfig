@@ -24,7 +24,7 @@ arm64 and fails it on any lintian error or warning:
 The version comes from `git describe`. A tag gives its own, such as `0.5.2`; a build three
 commits after it gives `0.5.2+git3.gabc1234`, which sorts after `0.5.2` and before the next
 release; uncommitted changes add `.dirty`. A build of a tag must agree with the daemon's CMake
-`project()` version, and that with `app/app.json` and the README's version line, or the build
+`project()` version, and that with `app/app.json` and the version in `LLMS.yaml`, or the build
 stops.
 
 `apt` will not reinstall a package of the version already installed, so a rebuild of the same
