@@ -7,8 +7,11 @@ The app is `com.tomcully.rpiledconfig`. That name is permanent once a build is u
 Google Play holds the key that signs what users install (Play App Signing). The project signs
 what it uploads with an upload key, which Play can replace if it is lost.
 
-- The key is ECDSA on P-256, not RSA: the project uses no RSA. It is a PKCS12 keystore kept
-  outside the repository, by convention `~/.android/rpiledconfig-upload-ec.jks`.
+- The key is RSA, 4096 bits, as the one exception to the project's use of no RSA: Play app
+  signing refuses anything else ("Play app signing currently only supports RSA keys in the
+  upload certificate", asked with an ECDSA P-256 key). It signs only what is uploaded to Play,
+  and touches nothing the app or the service does. It is a PKCS12 keystore kept outside the
+  repository, by convention `~/.android/rpiledconfig-upload.jks`.
 - `app/android/keystore.properties`, which git ignores, names it and holds its password.
   `app/android/app/build.gradle` reads it. Without that file a release is signed with the
   debug key, which installs on a test phone and which Play refuses.
@@ -16,24 +19,24 @@ what it uploads with an upload key, which Play can replace if it is lost.
 
 To make one, and write the properties file by hand:
 
-    keytool -genkeypair -keystore ~/.android/rpiledconfig-upload-ec.jks -storetype PKCS12 \
-        -alias upload -keyalg EC -groupname secp256r1 -sigalg SHA256withECDSA -validity 10000 \
+    keytool -genkeypair -keystore ~/.android/rpiledconfig-upload.jks -storetype PKCS12 \
+        -alias upload -keyalg RSA -keysize 4096 -validity 10000 \
         -dname "CN=T. Cully, O=RPiLEDConfig"
 
-    storeFile=/Users/you/.android/rpiledconfig-upload-ec.jks
+    storeFile=/Users/you/.android/rpiledconfig-upload.jks
     storePassword=...
     keyAlias=upload
     keyPassword=...
 
-A new upload key is registered with Play by asking for an upload key reset in Play Console
-(App integrity), with its certificate exported as PEM:
+A replacement upload key is registered with Play by asking for an upload key reset in Play
+Console (App integrity, Play app signing, Settings, Upload key certificate), with its
+certificate exported as PEM:
 
-    keytool -export -rfc -keystore ~/.android/rpiledconfig-upload-ec.jks -alias upload \
-        -file rpiledconfig-upload-ec.pem
+    keytool -export -rfc -keystore ~/.android/rpiledconfig-upload.jks -alias upload \
+        -file rpiledconfig-upload.pem
 
-Until Play has accepted the reset, it refuses bundles signed with the new key. Whether Play
-takes an EC upload key at all is decided by that reset: if it refuses, an RSA key is the
-exception for this one external system, and this section says so.
+Until Play has accepted the reset, it refuses bundles signed with the new key. Should Play
+take another kind of key, the upload key moves off RSA.
 
 ## Building
 

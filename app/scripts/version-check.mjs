@@ -7,8 +7,8 @@
 //
 /**
  * Checks that every stated version agrees: package.json, package-lock.json,
- * app.json, android/app/build.gradle, the root README's `*vX.Y.Z*` line
- * and the git tag. The daemon's CMake checks its own against the same README.
+ * app.json, android/app/build.gradle, the root LLMS.yaml's project version
+ * and the git tag. The daemon's CMake checks its own against the same LLMS.yaml.
  *
  * `android.versionCode` must be major*10000 + minor*100 + patch: Android
  * compares only that integer and ignores the version name.
@@ -50,16 +50,12 @@ if (gradleName !== app.version || gradleCode !== expectedCode) {
   );
 }
 
-// The root README's version line is its first line in italics, `*vX.Y.Z*`, under the logo, with
-// an optional qualifier such as `(in development)` inside the emphasis.
-const readme = readFileSync(new URL('../../README.md', import.meta.url), 'utf8');
-const readmeLine = readme
-  .split('\n')
-  .find((line) => /^\*v\d/.test(line.trim()))
-  ?.trim();
-const readmeVersion = /^\*v(\d+\.\d+\.\d+)(?: [^*]*)?\*$/.exec(readmeLine ?? '')?.[1];
-if (readmeVersion !== pkg.version) {
-  problems.push(readmeVersion ? `../README.md says v${readmeVersion}, package.json says ${pkg.version}` : `../README.md has no *v${pkg.version}* line`);
+// The root LLMS.yaml's project version is the first `version:` indented two spaces, under
+// `project:`; a dependency's version is indented further and is not matched.
+const llms = readFileSync(new URL('../../LLMS.yaml', import.meta.url), 'utf8');
+const llmsVersion = /^ {2}version: "(\d+\.\d+\.\d+)"$/m.exec(llms)?.[1];
+if (llmsVersion !== pkg.version) {
+  problems.push(llmsVersion ? `../LLMS.yaml says ${llmsVersion}, package.json says ${pkg.version}` : `../LLMS.yaml has no project version line`);
 }
 
 if (!/^\d+\.\d+\.\d+$/.test(pkg.version)) problems.push(`${pkg.version} is not a bare x.y.z version`);

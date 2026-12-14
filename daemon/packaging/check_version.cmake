@@ -5,8 +5,8 @@
 # Licensed under the Apache License, Version 2.0 - see LICENSE
 #
 # One version for the whole tree. The daemon's project() version is the package's; the
-# app's app.json and the README's version line must say the same, or a package would ship
-# a README, and the store an app, that name another release.
+# app's app.json and LLMS.yaml's project version must say the same, or a package would ship
+# a project map, and the store an app, that name another release.
 #
 #   cmake -DRPILEDCONFIG_VERSION=0.1.0 -DRPILEDCONFIG_REPO_ROOT=/path/to/rpiledconfig -P check_version.cmake
 #
@@ -55,16 +55,17 @@ else()
     rpiledconfig_expect("app/app.json" "(no such file)")
 endif()
 
-# The README's version line is its first line in italics: "*v0.1.0 (in development)*".
-file(STRINGS "${RPILEDCONFIG_REPO_ROOT}/README.md" RPILEDCONFIG_README_LINE REGEX "^\\*v[0-9]+\\.[0-9]+\\.[0-9]+" LIMIT_COUNT 1)
-if(RPILEDCONFIG_README_LINE MATCHES "^\\*v([0-9]+\\.[0-9]+\\.[0-9]+)")
-    rpiledconfig_expect("README.md" "${CMAKE_MATCH_1}")
+# LLMS.yaml's project version is the first key "version" indented two spaces, under project:;
+# a dependency's version is indented further and is not matched.
+file(STRINGS "${RPILEDCONFIG_REPO_ROOT}/LLMS.yaml" RPILEDCONFIG_LLMS_LINE REGEX "^  version: \"[0-9]+\\.[0-9]+\\.[0-9]+\"" LIMIT_COUNT 1)
+if(RPILEDCONFIG_LLMS_LINE MATCHES "^  version: \"([0-9]+\\.[0-9]+\\.[0-9]+)\"")
+    rpiledconfig_expect("LLMS.yaml" "${CMAKE_MATCH_1}")
 else()
-    rpiledconfig_expect("README.md" "(no *vX.Y.Z line)")
+    rpiledconfig_expect("LLMS.yaml" "(no project version line)")
 endif()
 
 if(RPILEDCONFIG_VERSION_ERRORS)
     message(FATAL_ERROR "The version is ${RPILEDCONFIG_VERSION} (daemon/CMakeLists.txt), but:${RPILEDCONFIG_VERSION_ERRORS}")
 endif()
 
-message(STATUS "Version ${RPILEDCONFIG_VERSION}: daemon, app and README agree")
+message(STATUS "Version ${RPILEDCONFIG_VERSION}: daemon, app and LLMS.yaml agree")

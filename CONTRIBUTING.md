@@ -43,8 +43,8 @@ The app: `cd app && npm install && npm run typecheck && npm run lint && npm test
   commit (`git merge --no-ff develop`): Codecov files each commit under the first branch
   it was pushed on, so a fast-forward would leave `main` without coverage.
 - Tags are `x.y.z`, annotated, with no `v`, on `main`. The daemon's CMake `project()`
-  version, `app/app.json`, the Android `versionName` and `versionCode`, and the README's
-  version line are the same number; `daemon/packaging/check_version.cmake` and
+  version, `app/app.json`, the Android `versionName` and `versionCode`, and the version
+  in `LLMS.yaml` are the same number; `daemon/packaging/check_version.cmake` and
   `npm run version:check` check it.
 - GitHub Actions runs on every push to `main` and `develop` and on pull requests: each step
   of [tools/ci.sh](tools/ci.sh) as its own job in a Debian trixie container (the header and
