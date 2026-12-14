@@ -1,7 +1,7 @@
 # Installing the daemon
 
-The daemon ships as a Debian package, `rpiledconfig`, attached to each GitHub release or built
-from this repository (docs/packaging.md). A Raspberry Pi on 64-bit Raspberry Pi OS (trixie) is the reference host. It needs
+The daemon ships as a Debian package, `rpiledconfig`, from the tomcully.com apt repository,
+attached to each GitHub release, or built from this repository (docs/packaging.md). A Raspberry Pi on 64-bit Raspberry Pi OS (trixie) is the reference host. It needs
 BlueZ (`bluetooth.service`), NetworkManager and polkit (`polkitd`), all of which Raspberry Pi OS
 ships and runs by default; the package depends on them.
 
@@ -28,7 +28,13 @@ everything the daemon does (below).
 
 ## Installing
 
-Install the package you built with apt, which fetches the dependencies:
+From the apt repository, which also brings upgrades:
+
+    sudo curl -fsSLo /etc/apt/sources.list.d/tomcully.sources https://tomcully.com/apt/tomcully.sources
+    sudo apt update && sudo apt install rpiledconfig
+
+The sources file carries the repository's signing key. A package downloaded from a release, or
+one you built, is installed with apt too, which fetches the dependencies:
 
     sudo apt install ./build-deb/rpiledconfig_<version>_arm64.deb
 
@@ -145,7 +151,9 @@ and stop it with Ctrl-C.
 
 ## Upgrading
 
-    sudo apt install ./build-deb/rpiledconfig_<new version>_arm64.deb
+    sudo apt update && sudo apt upgrade
+
+or, for a package file, `sudo apt install ./build-deb/rpiledconfig_<new version>_arm64.deb`.
 
 The configuration is kept; dpkg asks only when you changed it and the packaged default
 changed too. The service restarts unless it has been disabled.

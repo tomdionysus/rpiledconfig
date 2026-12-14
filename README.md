@@ -57,13 +57,16 @@ set up. A release of the app has no permission to use the internet (`docs/privac
 
 ## Installing the service
 
-On a Raspberry Pi running 64-bit Raspberry Pi OS (trixie), install the package from the
-[latest release](https://github.com/tomdionysus/rpiledconfig/releases/latest):
+On a Raspberry Pi running 64-bit Raspberry Pi OS (trixie), add the package repository and
+install:
 
-    sudo apt install ./rpiledconfig_<version>_arm64.deb
+    sudo curl -fsSLo /etc/apt/sources.list.d/tomcully.sources https://tomcully.com/apt/tomcully.sources
+    sudo apt update && sudo apt install rpiledconfig
 
 It needs BlueZ, NetworkManager and polkit, which Raspberry Pi OS ships, and enables and starts
-the service. To build the package yourself, see `docs/packaging.md`.
+the service. Updates arrive with `sudo apt upgrade`. The same package is attached to each
+[release](https://github.com/tomdionysus/rpiledconfig/releases/latest), and
+`docs/packaging.md` says how to build it yourself.
 
 ## Setting up a Pi
 

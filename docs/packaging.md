@@ -4,6 +4,14 @@ The daemon ships as a Debian package, `rpiledconfig`, for arm64: 64-bit Raspberr
 (trixie) is the reference host. `debian/` holds the packaging, built with debhelper; the files
 it installs are in `daemon/packaging/`. `docs/installation.md` says what it installs and how.
 
+Each release is published in the tomcully.com apt repository, which is how most Pis get it:
+
+    sudo curl -fsSLo /etc/apt/sources.list.d/tomcully.sources https://tomcully.com/apt/tomcully.sources
+    sudo apt update && sudo apt install rpiledconfig
+
+The same packages are attached to the release on GitHub. The rest of this document is for
+building one yourself.
+
 ## Building the package
 
 On a Pi running 64-bit Raspberry Pi OS (trixie), or any Debian trixie arm64 machine, from a
